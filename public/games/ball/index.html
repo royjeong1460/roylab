@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>
+const showJourneyMap = new URLSearchParams(location.search).get("mode") === "map";
+if (showJourneyMap) {
+  document.documentElement.style.visibility = "hidden";
+  location.replace("journey/");
+}
+</script>
+<meta name="theme-color" content="#f5f4ee">
+<title>Ball vs Ball · 3대3</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --paper:#f5f4ee; --surface:#fffef9; --ink:#192636; --muted:#536272; --line:#d8dcd8;
+  --a:#174cca; --b:#b64120; --blue:#244fce; --red:#b84125;
+  --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",Arial,sans-serif;
+  font:15px/1.45 var(--sans); color:var(--ink); background:var(--paper);
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh}
+main{width:min(1360px,100%);margin:auto;padding:0 clamp(16px,3.6vw,55px) 40px}
+button,select{font:inherit}
+button{cursor:pointer;color:var(--ink)}
+button,.mode-link{touch-action:manipulation}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid #08729e;outline-offset:3px}
+[hidden]{display:none!important}
+.masthead,.brand,.modes,.mode-link,.right,.state,.sidehead,.teamname,.cardline,.controls,.buttons,.event,.action,.timer,.panel-tools{display:flex;align-items:center}
+.masthead{min-height:90px;justify-content:space-between;border-bottom:2px solid var(--ink);gap:16px}
+.brand{gap:11px}.brandmark{width:49px;height:38px;flex:none}
+h1{font:italic 950 clamp(29px,3.2vw,49px)/.92 "Arial Black","Helvetica Neue",Arial,sans-serif;letter-spacing:-.09em;margin:0;white-space:nowrap;text-transform:uppercase}
+h1 i{font:italic 750 .51em/1 Georgia,serif;text-transform:lowercase;letter-spacing:-.11em;margin:0 .12em 0 .04em}
+.modes{align-self:stretch;gap:24px}.mode-link{position:relative;gap:6px;text-decoration:none;color:var(--muted);font-size:14px;font-weight:700;min-height:44px}
+.mode-link svg,.action svg,.timer svg,.tip svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.mode-link[aria-current=page]{color:var(--a)}.mode-link[aria-current=page]:after{content:"";position:absolute;inset:auto 0 -2px;height:4px;background:currentColor}
+.layout{display:grid;grid-template-columns:minmax(0,2.25fr) minmax(280px,1fr);grid-template-rows:auto 1fr;grid-template-areas:"arena sidebar" "log sidebar";align-items:start;gap:18px clamp(18px,2.1vw,32px);padding-top:clamp(18px,2.4vw,34px)}
+.arena{grid-area:arena;min-width:0;background:var(--surface);border:1px solid #b7c0be;border-radius:12px;overflow:hidden}
+.scoreboard{background:var(--ink);color:#fff;display:grid;grid-template-columns:minmax(0,1fr) minmax(84px,.55fr) minmax(0,1fr) auto;align-items:stretch;isolation:isolate}
+.score-tools{display:flex}.score-tools button{display:grid;place-content:center;justify-items:center;gap:3px;min-width:44px;min-height:44px;padding:4px 7px;border:0;color:white;background:transparent;font:700 11px/1.2 var(--sans);white-space:nowrap}
+.score-tools button:hover{background:#324358}.score-tools button:focus-visible{outline-offset:-3px;outline-color:white}
+.score-tools svg{width:20px;height:20px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.cooldown-option{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 4px;font:650 12px var(--sans);white-space:nowrap;cursor:pointer}.cooldown-option input{width:16px;height:16px;margin:0;accent-color:#70569c}
+#healthStyle svg{stroke:#8fe1aa}#healthStyle[aria-pressed=false] .line,#healthStyle[aria-pressed=true] .ring{display:none}
+#fullscreen[aria-pressed=false] .collapse,#fullscreen[aria-pressed=true] .expand{display:none}
+#screenNote{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:95%;z-index:3;padding:6px 12px;border-radius:6px;background:var(--ink);color:white;font-size:13px;text-align:center;pointer-events:none}
+#screenNote:empty{display:none}
+.team-score{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:clamp(12px,1.7vw,24px);overflow:hidden}
+.team-score:before{content:"";position:absolute;inset:0;z-index:-1}
+.score-a:before{background:var(--blue);clip-path:polygon(0 0,100% 0,calc(100% - 18px) 100%,0 100%)}
+.score-b:before{background:var(--red);clip-path:polygon(18px 0,100% 0,100% 100%,0 100%)}
+.team-score .identity{display:grid;line-height:1.35}.team-score .identity span{font:750 12px/1.3 var(--mono);letter-spacing:.08em}.identity strong{font-size:clamp(13px,1.15vw,17px);margin-top:2px}
+.score-b{text-align:right}.score-a .big{margin-right:14px}.score-b .big{margin-left:14px}
+.big{font:italic 850 clamp(44px,4.8vw,70px)/.88 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.07em;font-variant-numeric:tabular-nums}
+.mid{align-self:center;text-align:center;display:grid;justify-items:center;gap:5px;padding:8px 0}.state{font-size:12px;line-height:1.3;font-weight:750;gap:6px;white-space:nowrap}.lamp{height:7px;width:7px;border-radius:50%;background:#f3c763}.state[data-mode=running] .lamp{background:#8ae6bb}.state[data-mode=finished] .lamp{background:#cad7e6}
+.timer{font:600 15px/1 var(--mono);gap:4px;color:#dfe6ee}.timer svg{height:13px;width:13px}
+.courtwrap{position:relative;isolation:isolate;width:100%;aspect-ratio:840/390;background:#f3f5ed;overflow:hidden}
+.courtwrap:after{content:"";position:absolute;inset:0;pointer-events:none;border-block:3px solid var(--ink)}
+#canvas{display:block;width:100%;height:100%;outline:none;touch-action:pan-y}
+#deployment{position:absolute;inset:0;touch-action:none;cursor:crosshair}
+.marker{position:absolute;transform:translate(-50%,-50%);height:44px;width:44px;padding:0;border:0;background:transparent;cursor:grab;border-radius:100%}
+.marker:active{cursor:grabbing}.marker:hover{background:#174cca14}
+#dragPreview{pointer-events:none;position:absolute;transform:translate(-50%,-50%);aspect-ratio:1;--team:var(--a);opacity:.85}
+#dragPreview .ball-face{width:100%;height:100%}
+.placard{position:absolute;inset:0;display:grid;place-content:center;pointer-events:none;text-align:center}
+.placard p{margin:0;color:white;background:#192636f5;border-radius:7px;padding:12px 24px;font-weight:800;font-size:clamp(16px,2vw,26px)}
+.placard small{display:block;margin-top:2px;color:#d6e0e7;font-size:12px;font-weight:500}
+.panel-tools{justify-content:space-between;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.panel-tools .seed{font:650 11px var(--mono);letter-spacing:.04em;color:var(--muted)}
+.tip{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px;min-width:0;word-break:keep-all}
+.tip svg{height:15px;width:15px;color:var(--a)}.tip p{margin:0}
+.right{gap:12px;flex-shrink:0}.action{gap:7px;justify-content:center;padding:8px 13px;background:var(--surface);border:1px solid #c7cfcc;border-radius:6px;min-height:44px;white-space:nowrap;font-weight:700;font-size:14px}
+.action:hover:enabled{background:#e9edf2}.action[data-act=random]{border:0;padding:0 2px;background:transparent;color:var(--muted);font-size:12px;min-height:36px}
+.controls{justify-content:space-between;gap:8px;padding:13px 16px;flex-wrap:wrap}.buttons{gap:7px;flex-wrap:wrap}.primary{background:var(--a);color:#fff;border-color:var(--a);min-width:128px}
+.primary:hover:enabled{background:#1039a0}.primary:disabled{background:#e1e4df;color:#596777;border:1px solid #cfd4cf}
+#speed{font:700 14px var(--mono);min-width:48px}
+.sidebar{grid-area:sidebar;min-width:0}.team+.team{margin-top:24px}.sidehead{gap:8px;justify-content:space-between;border-bottom:2px solid var(--team);padding:0 0 10px}
+.teamname{gap:8px;font-size:17px;font-weight:800}.team-stamp{display:inline-grid;place-items:center;width:25px;height:25px;transform:skew(-8deg);border-radius:4px;background:var(--team);color:white;font:italic 850 16px/1 Arial,sans-serif}
+.count{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}.row{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;padding:10px 6px;border-bottom:1px solid var(--line)}
+.row.active{background:#e9eefb}.row.gone .slot,.row.gone .name{opacity:.58}.slot{width:44px;height:44px;display:grid;place-items:center;background:none;border:0;padding:0;color:var(--team);position:relative;isolation:isolate;font:800 14px var(--mono)}
+.slot .ball-face{width:33px;height:33px}
+.slot:after{content:"";position:absolute;inset:3px;border:1px solid transparent;border-radius:50%}.row.active .slot:after{border-color:var(--a)}
+.cardline{justify-content:space-between;gap:8px;min-width:0}.name{font-size:15px;font-weight:750}.hp{font:650 11px var(--mono);color:var(--muted);white-space:nowrap}
+.pick{width:100%;min-width:0;background:var(--surface);color:var(--ink);border:1px solid #b9c5c7;border-radius:5px;font-weight:700;font-size:15px;min-height:40px;padding:5px 9px;cursor:pointer}
+.rule{display:block;margin-top:3px;color:var(--muted);font-size:12px;line-height:1.45;word-break:keep-all}.rule:empty{display:none}
+.track{height:3px;margin-top:6px;border-radius:4px;overflow:hidden}.track span{display:block;height:100%;transform-origin:left}
+.team-switch{display:none}.log{grid-area:log;min-width:0}.log h2{font-size:14px;margin:0;padding-bottom:7px;border-bottom:2px solid var(--ink)}.event{gap:9px;min-height:31px;border-bottom:1px solid var(--line);font-size:13px}.event time,.empty{font-size:12px;color:var(--muted)}.event time{font-family:var(--mono)}.token{width:7px;height:7px;background:var(--team);border-radius:50%}
+@media(max-width:839px), (hover:none) and (pointer:coarse){
+  main{max-width:740px;padding-inline:clamp(10px,3vw,24px)}
+  .masthead{min-height:68px}.layout{display:flex;flex-direction:column;gap:16px;padding-top:14px}
+  .arena,.sidebar,.log{width:100%}.scoreboard{grid-template-columns:1fr 84px 1fr auto}
+  .row{padding:9px 8px;gap:12px}.pick{min-height:44px;font-size:16px}.rule{font-size:13px}.log{margin-bottom:12px}
+}
+@media(max-width:560px){
+  .masthead{min-height:57px;gap:7px}.brand{gap:6px}.brandmark{width:31px;height:27px}h1{font-size:29px}
+  .modes{gap:12px}.mode-link{font-size:12px}.mode-link svg{display:none}
+  .layout{gap:12px;padding-top:10px}.team-score{padding:11px 12px}.big{font-size:38px}
+  .team-score .identity span{font-size:11px}.identity strong{font-size:12px;margin:0}.mid{gap:4px}.timer{font-size:12px}.state{font-size:11px}
+  .arena{border-radius:9px}.courtwrap:after{border-block-width:2px}
+  .panel-tools{padding:4px 9px;gap:5px;min-height:44px}.panel-tools .seed{display:none}body.daily .seed{display:inline}.tip{font-size:12px;gap:5px;line-height:1.45}.tip svg{width:13px}
+  .action[data-act=random]{min-height:44px;padding:0 3px;font-size:11px;gap:4px}.action[data-act=random] svg{width:14px}
+  .controls{padding:8px;gap:4px}.buttons{gap:4px}.action{font-size:12px;padding:7px 9px;gap:5px}
+  .primary{min-width:88px}.controls:has([data-act=replay][hidden]) .buttons{flex:1}.controls:has([data-act=replay][hidden]) .primary{width:100%}
+  #speed{min-width:44px}.controls .action svg{width:14px}
+}
+@media(max-width:839px) and (min-height:640px) and (orientation:portrait){
+  .arena{position:sticky;top:0;z-index:2}
+}
+#matchMenu,#matchExtras,#draftClose,.team-open,#draftOptions{display:none}
+body.arena-only{height:100vh;height:100dvh;min-height:0;overflow:hidden}
+.arena-only main,.arena-only .layout{display:block;width:100%;max-width:none;height:100%;padding:0;margin:0}
+.arena-only .masthead,.arena-only .panel-tools{display:none}
+.arena-only .arena{position:relative;inset:auto;border:0;border-radius:0;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.arena-only .courtwrap{width:auto;min-height:0;aspect-ratio:auto;margin:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.arena-only #canvas{position:absolute;inset:0;touch-action:none}
+.arena-only .scoreboard{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 0;grid-template-columns:minmax(0,1fr) clamp(84px,17vw,150px) minmax(0,1fr) auto}
+.arena-only .team-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid #c8ceca;border-radius:8px;background:#e9eae3}
+.arena-only .team-switch button{min-height:44px;display:flex;align-items:center;justify-content:center;gap:7px;background:transparent;border:0;border-radius:5px;font-weight:740;color:var(--muted)}
+.arena-only .team-switch button[aria-pressed=true]{color:var(--ink);background:var(--surface);box-shadow:0 1px 3px #19263622}
+.arena-only .team-switch .team-stamp{width:21px;height:21px;font-size:14px}.tab-count{font:650 12px var(--mono)}
+.arena-only .sidebar .sidehead{display:none}.arena-only .sidebar .team+.team{margin:0}.arena-only .sidebar[data-team=A] #rosterB,.arena-only .sidebar[data-team=B] #rosterA{display:none}
+.arena-only .score-a{padding-left:max(14px,env(safe-area-inset-left))}
+@media(max-width:560px){
+  #fullscreen span{display:none}
+  .score-tools button{padding-inline:3px}
+  .arena-only .team-score{padding-inline:8px}.arena-only .score-a{padding-left:max(8px,env(safe-area-inset-left))}
+  .arena-only .score-a .big{margin-right:6px}.arena-only .score-b .big{margin-left:6px}
+}
+@media(max-width:380px){
+  .arena-only .identity span{display:none}.arena-only .identity strong{white-space:nowrap;font-size:11px}.arena-only .big{font-size:29px}
+}
+.arena-only .mid{position:relative;align-self:stretch;align-content:center;gap:2px;padding:3px 0}
+.arena-only #matchMenu{display:block;position:absolute;inset:0;border:0;background:transparent;border-radius:4px}
+.arena-only #matchMenu:focus-visible{outline-offset:-3px;outline-color:white}
+.arena-only .state[data-mode=running] .lamp{border-inline:3px solid #a5efd1;background:none;border-radius:0;width:8px;height:10px}
+.arena-only .placard{display:flex;align-items:center;justify-content:center;padding:10px max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:#14223655;pointer-events:auto}
+.arena-only .match-card{max-height:100%;overflow:auto;overscroll-behavior:contain;width:min(100%,400px);border:2px solid var(--ink);border-radius:10px;background:var(--surface)}
+.arena-only .placard #message{border-radius:0;background:var(--ink);padding:13px}
+.arena-only #matchExtras{display:block;text-align:left}
+.arena-only .controls{padding:10px;gap:5px}.arena-only .controls .action{min-width:44px;min-height:44px}
+.arena-only #matchInfo{border-top:1px solid var(--line);padding:0 10px 4px}
+.arena-only #matchInfo summary{min-height:44px;align-content:center;font-weight:700;cursor:pointer}
+.arena-only #matchInfo .log{margin:12px 0 0}
+.arena-only #matchInfo .empty{background:none;color:var(--muted);text-align:left;font-size:12px;padding:4px}
+.arena-only .scoreboard:has([data-mode=finished]) #matchMenu{display:none}
+.arena-only[data-mode=ready] .team-open{display:block;position:absolute;inset:0;border:0;background:transparent}
+.arena-only[data-mode=ready] .team-open:focus-visible{outline-offset:-3px;outline-color:white}
+.arena-only .courtwrap>.tip{display:none;z-index:1}
+.arena-only[data-mode=ready] .courtwrap>.tip{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;pointer-events:none;width:max-content;max-width:95%;padding:5px 10px;border-radius:14px;background:#fffef9ee;box-shadow:0 1px 4px #19263625;color:var(--ink);font-size:12px}
+.arena-only[data-mode=ready] .state[data-complete=true] .lamp{width:0;height:0;border:5px solid transparent;border-left:8px solid #a5efd1;border-right:0;background:none;border-radius:0}
+.arena-only[data-mode=ready] .match-card{position:relative;display:flex;flex-direction:column}
+.arena-only[data-mode=ready] #matchExtras{display:flex;flex-direction:column;min-height:0;overflow:auto}
+.arena-only[data-mode=ready] #draftOptions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:4px 12px;border-bottom:1px solid var(--line)}
+.arena-only #draftOptions .modes{gap:10px}.arena-only #draftOptions .mode-link{font-size:12px}
+.arena-only[data-mode=ready] #draftClose{display:block;position:absolute;right:2px;top:1px;width:44px;height:44px;border:0;border-radius:4px;background:transparent;color:white;font-size:24px}
+.arena-only[data-mode=ready] #matchInfo{border:0;padding:8px 10px 0}
+.arena-only[data-mode=ready] #matchInfo summary{display:none}
+.arena-only[data-mode=ready] .controls{order:1}
+.arena-only .placard{z-index:2}
+@media(orientation:landscape) and (max-height:600px){
+  .arena-only .team-score{padding-block:6px}.arena-only .big{font-size:36px}.arena-only .scoreboard{min-height:48px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.ball-face{position:relative;display:block;border-radius:50%;background:var(--ball);box-shadow:inset 0 0 0 2px var(--team,var(--blue)),inset 0 0 0 4px var(--surface)}
+.ball-icon{position:absolute;pointer-events:none;background-image:var(--ball-atlas);background-size:var(--ball-atlas-size);background-repeat:no-repeat}
+#openGuide{background:none;border:0;padding:0;font-family:inherit}
+#ballGuide{width:min(900px,calc(100% - 24px));max-height:90vh;max-height:90dvh;padding:0;border:1px solid #a5b1aa;border-radius:12px;background:var(--paper);color:var(--ink);overflow:auto;overscroll-behavior:contain}
+#ballGuide::backdrop{background:#162231ab}
+.guide-head{position:sticky;top:0;z-index:1;padding:16px clamp(14px,3vw,28px) 12px;background:var(--surface);border-bottom:1px solid var(--line)}
+.guide-title,.guide-filter{display:flex;align-items:center;gap:10px}.guide-title h2{margin:0;margin-right:auto;font-size:24px}.guide-title output{font:700 13px var(--mono);color:var(--muted)}
+.guide-filter{margin-top:10px}.guide-filter input,.guide-filter select{min-height:44px;padding:6px 10px;border:1px solid #bec8c4;border-radius:5px;background:white;color:var(--ink);font:inherit}.guide-filter input{flex:1;min-width:0}
+.guide-list{padding:0 clamp(14px,3vw,28px) 22px}.guide-list h3{margin:20px 0 0;border-bottom:2px solid var(--ink);padding-bottom:5px;font-size:16px}
+@media(max-width:620px){.guide-filter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.guide-filter input{grid-column:1/-1}.guide-filter select{min-width:0;width:100%}}
+.guide-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,252px),1fr));gap:0 20px}
+.guide-entry{display:grid;grid-template-columns:62px 1fr;align-items:center;gap:9px;min-height:92px;padding:8px 1px;border-bottom:1px solid var(--line);text-decoration:none;color:inherit}.guide-entry:hover,.guide-entry:focus-visible{background:#e9eef9}
+.guide-entry .ball-face{width:44px;height:44px;justify-self:center}
+
+.guide-entry strong{display:block;font-size:16px}.guide-entry small{display:block;color:var(--muted);font-size:12px}.guide-entry p{margin:3px 0 0;font-size:13px;word-break:keep-all}
+@media(max-width:520px){.guide-head{padding:10px 14px}.guide-title h2{font-size:21px}.guide-list h3{margin-top:12px}.guide-entry{min-height:78px}}
+#backToRoute{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
+#backToRoute[hidden]{display:none}
+.scoreboard{position:relative;z-index:3}
+#fieldButton svg{stroke:#eed598}
+#fieldMenu{position:absolute;top:calc(100% + 4px);right:max(5px,env(safe-area-inset-right));width:min(310px,calc(100% - 10px));display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;border:1px solid #9aabb5;border-radius:8px;background:#192636;box-shadow:0 6px 18px #111c2e55}
+.field-choice{position:relative;display:flex;align-items:center;gap:8px;padding:4px;min-height:46px;border:1px solid #536471;border-radius:5px;background:#253544;color:#f4f6f4;text-align:left;font-weight:700;font-size:13px}
+.field-choice:hover{background:#344657}
+.field-choice[aria-pressed=true]{border-color:#f1ca81;background:#3e4647}
+.field-choice[aria-pressed=true]:after{content:"✓";margin-left:auto;margin-right:3px;color:#ffda91}
+.field-swatch{display:block;flex:none;width:46px;height:34px;border-radius:2px;background-image:url("field-swatches.webp");background-size:300% 100%}
+[data-field=ice] .field-swatch{background-position:50% 0}
+[data-field=citadel] .field-swatch{background-position:100% 0}
+[data-field=classic] .field-swatch{background:radial-gradient(circle,transparent 6px,#bdc8b9 7px,transparent 8px),linear-gradient(90deg,#e8eee8 49%,#bdc8b9 50%,#f2ede4 51%)}
+@media(max-width:440px){
+  .arena-only .team-score{padding-inline:5px}.arena-only .identity span{display:none}
+  .arena-only .identity strong{white-space:nowrap;font-size:11px}.arena-only .big{font-size:30px}
+  .arena-only .score-a .big,.arena-only .score-b .big{margin-inline:0}
+}
+@media(max-width:360px){
+  .arena-only .identity strong{display:none}.arena-only .team-score{justify-content:center}
+  .arena-only .identity:after{font:700 11px var(--mono)}.arena-only .score-a .identity:after{content:"A"}.arena-only .score-b .identity:after{content:"B"}
+}
+</style>
+
+</head><body><main>
+<header class="masthead">
+  <div class="brand"><svg class="brandmark" viewBox="0 0 54 40" aria-hidden="true"><path d="M2 30h12M4 25h7M42 10h9" fill="none" stroke="#192636" stroke-width="2.7" stroke-linecap="round"/><circle cx="22" cy="24" r="12" fill="#244fce"/><circle cx="35" cy="15" r="12" fill="#d65332" stroke="#f5f4ee" stroke-width="2.5"/></svg><h1>Ball <i>vs</i> Ball</h1></div>
+  <nav class="modes" aria-label="여정, 대결 모드와 도감"><a class="mode-link" href="journey/">여정</a><a class="mode-link" id="freeMode" href="?mode=free">자유 대결</a><a class="mode-link" id="dailyMode" href="?mode=daily"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v5m10-5v5M3 11h18m-13 5h3"/></svg>오늘의 대결</a><button class="mode-link" id="openGuide" type="button" aria-haspopup="dialog" disabled>볼 도감</button></nav>
+</header>
+<div class="layout">
+<section class="arena" aria-label="3대3 경기장">
+  <div class="scoreboard" aria-label="팀별 편성 또는 생존 수">
+    <div class="team-score score-a"><div class="identity"><span>TEAM A</span><strong>내 팀</strong></div><b class="big" id="sa">–</b><button class="team-open" data-inspect="A" aria-label="내 팀 편성 열기"></button></div>
+    <div class="mid"><span class="state" id="state" role="status"><i class="lamp"></i><span>로딩 중</span></span><span class="timer"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="11" r="7"/><path d="M8 1h4m-2 3V2m0 5v4l3 1"/></svg><span id="clock">00:00</span></span><button id="matchMenu" aria-label="일시정지 및 경기 메뉴" aria-controls="placard"></button></div>
+    <div class="team-score score-b"><b class="big" id="sb">–</b><div class="identity"><span>TEAM B</span><strong>상대 팀</strong></div><button class="team-open" data-inspect="B" aria-label="상대 팀 특성 보기"></button></div>
+    <div class="score-tools">
+      <button type="button" id="fieldButton" aria-label="필드 스킨 선택" aria-expanded="false" aria-controls="fieldMenu" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 8 10-5 10 5-10 5zM3 12l9 4.5 9-4.5M3 16l9 4.5 9-4.5"/></svg><span>필드</span></button>
+      <button type="button" id="healthStyle" aria-pressed="false" aria-label="체력과 쿨타임을 가로선으로 표시" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ring" d="M12 3a9 9 0 1 1-9 9"/><path class="line" d="M3 6h18"/></svg><span>체력 링</span></button>
+      <button type="button" id="fullscreen" aria-pressed="false" aria-label="전체 화면" title="전체 화면" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path class="expand" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><path class="collapse" d="M9 3v6H3m12-6v6h6m0 6h-6v6m-6 0v-6H3"/></svg><span>전체 화면</span></button>
+    </div>
+    <div id="fieldMenu" role="group" aria-label="경기장 필드 스킨" hidden>
+      <button class="field-choice" type="button" data-field="forest"><i class="field-swatch" aria-hidden="true"></i>숲길</button>
+      <button class="field-choice" type="button" data-field="ice"><i class="field-swatch" aria-hidden="true"></i>얼음 호수</button>
+      <button class="field-choice" type="button" data-field="citadel"><i class="field-swatch" aria-hidden="true"></i>마왕성</button>
+      <button class="field-choice" type="button" data-field="classic"><i class="field-swatch" aria-hidden="true"></i>기본 코트</button>
+    </div>
+  </div>
+  <div class="courtwrap"><canvas id="canvas" width="840" height="390" aria-label="자동전투 경기장. 아이콘은 공의 종류, 파랑·빨강 테두리는 팀을 나타냅니다. 체력선은 체력에 따라 짧아지고 녹색, 주황, 빨강으로 바뀝니다. 공 아래 보라색 선은 다음 공격이나 스킬을 준비할수록 길어집니다."></canvas>
+    <div id="screenNote" role="status"></div>
+    <div id="deployment" hidden role="group" aria-label="A팀 출전 위치"></div>
+    <div class="placard" id="placard"><div class="match-card"><p id="message">경기장 불러오는 중</p><button id="draftClose" aria-label="편성창 닫고 코트로 돌아가기">×</button><div id="matchExtras"><div id="draftOptions"></div><details id="matchInfo"><summary>양 팀 특성 · 전투 기록</summary></details></div></div></div>
+  </div>
+  <div class="panel-tools">
+    <div class="tip"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="2"/><path d="M10 1v3m9 6h-3m-6 9v-3m-9-6h3"/></svg><p id="placementHelp" role="status">경기장 준비 중</p></div>
+    <div class="right"><span class="seed" id="seed" title="대결 시드"></span><button class="action" data-act="random" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3c4 0 6 12 10 12h5m-4-4 4 4-4 4M3 18h3c2 0 3-2 4-4m4-5c1-2 2-3 4-3h3m-4-4 4 4-4 4"/></svg>상대 다시 뽑기</button></div>
+  </div>
+  <div class="controls"><div class="buttons"><a id="backToRoute" class="action" href="journey/" hidden>여정으로</a><button disabled class="action primary" data-act="play"><span id="playIcon" aria-hidden="true">▶</span><span id="playText">대결 시작</span></button><button disabled class="action" data-act="replay" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 1 6M4 4v7h7"/></svg>같은 대결</button><button class="action" data-act="edit" title="같은 상대와 다시 준비합니다" hidden>다시 편성</button></div><label class="cooldown-option"><input type="checkbox" id="showCooldowns" checked>쿨타임 표시</label><button class="action" id="speed" disabled data-act="speed" aria-label="재생 속도 변경">1×</button></div>
+</section>
+<aside class="sidebar" data-team="A" aria-label="양 팀의 공과 특성">
+  <div class="team-switch" role="group" aria-label="표시할 팀">
+    <button type="button" data-team="A" aria-pressed="true" aria-controls="rosterA"><span class="team-stamp" style="--team:var(--a)">A</span>내 팀 <span class="tab-count" id="tabA"></span></button>
+    <button type="button" data-team="B" aria-pressed="false" aria-controls="rosterB"><span class="team-stamp" style="--team:var(--b)">B</span>상대 팀 <span class="tab-count" id="tabB"></span></button>
+  </div>
+</aside>
+<section class="log" aria-label="최근 발동 기록" hidden><h2>전투 기록</h2><div class="events" id="events"></div></section>
+</div>
+<noscript>경기를 실행하려면 자바스크립트를 켜주세요.</noscript></main>
+<dialog id="ballGuide" aria-labelledby="guideTitle">
+  <div class="guide-head"><div class="guide-title"><h2 id="guideTitle">볼 도감</h2><output id="guideCount" aria-live="polite"></output><button type="button" id="closeGuide" class="action">닫기</button></div>
+  <div class="guide-filter"><input type="search" id="guideSearch" aria-label="공 검색" placeholder="이름, 아이템, 능력 검색"><select id="guideRole" aria-label="역할 필터"><option value="">모든 역할</option></select><select id="guideRange" aria-label="판정 방식 필터"><option value="">모든 판정 방식</option></select></div></div>
+  <div id="guideList" class="guide-list"></div>
+</dialog>
+<script src="journey/state.js"></script>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const court = document.querySelector(".courtwrap");
+window.ballCompactCourt = court.clientWidth < 560;
+const mobileMatch = matchMedia("(max-width:839px), (hover:none) and (pointer:coarse)");
+const canvas = byId("canvas");
+function sizeCourt() {
+  const full = document.body.classList.contains("arena-only");
+  const density = Math.min(window.devicePixelRatio || 1,2);
+  const width = full ? Math.max(1,Math.round(court.clientWidth*density)) : 840;
+  const height = full ? Math.max(1,Math.round(court.clientHeight*density)) : 390;
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
+  const compact = (full ? Math.max(court.clientWidth,court.clientHeight) : court.clientWidth) < 560;
+  if (compact !== window.ballCompactCourt) {
+    window.ballCompactCourt = compact;
+    window.ballCommand?.("compact",compact);
+  }
+}
+new ResizeObserver(sizeCourt).observe(court);
+const daily = new URLSearchParams(location.search).get("mode") === "daily";
+window.ballJourneyMatch = new URLSearchParams(location.search).get("mode") === "journey";
+window.ballJourneyParty = window.ballJourneyMatch ? JSON.stringify(ballJourney.state.party.map(p => p.id)) : "[]";
+window.ballArtPreview = window.ballJourneyMatch ? "" : new URLSearchParams(location.search).get("preview") || "";
+document.body.classList.toggle("daily",daily);
+document.querySelector('[data-act="random"]').hidden = daily;
+const seoulDate = new Date(Date.now() + 9*60*60*1000).toISOString().slice(0,10);
+window.ballDailySeed = daily ? Number(seoulDate.replaceAll("-","")) : 0;
+if (!window.ballJourneyMatch) byId(daily ? "dailyMode" : "freeMode").setAttribute("aria-current","page");
+const teamBoard = document.querySelector(".sidebar");
+const teamButtons = Array.from(document.querySelectorAll(".team-switch button"));
+function showTeam(team) {
+  teamBoard.dataset.team = team;
+  teamButtons.forEach(button => button.setAttribute("aria-pressed",String(button.dataset.team === team)));
+}
+teamButtons.forEach(button => button.addEventListener("click",() => showTeam(button.dataset.team)));
+const clock = seconds => [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, "0")).join(":");
+const words = {ready:"팀 편성",running:"경기 중",paused:"일시정지",finished:"경기 종료"};
+let mode, lastEvents, lastRoster, rows = [], catalog = [], active = 0, positions = [];
+let rosterItems = {}, atlasColumns, atlasRows;
+let guideBalls = {}, guideGroups = {}, rangeTags = {};
+function createBallFace(id,color) {
+  const face = el("span","ball-face");
+  face.setAttribute("aria-hidden","true");
+  face.style.setProperty("--ball",color);
+  const item = rosterItems[id];
+  if (item) {
+    const icon = el("span","ball-icon");
+    const col = item.cell % atlasColumns, row = Math.floor(item.cell / atlasColumns);
+    icon.style.backgroundPosition = (100*col/(atlasColumns-1))+"% "+(100*row/(atlasRows-1))+"%";
+    // Godot exports the full sprite rectangle relative to a 39.2-unit outer circle.
+    const percent = 100/39.2;
+    icon.style.left = (50+item.x*percent)+"%"; icon.style.top = (50+item.y*percent)+"%";
+    icon.style.width = item.w*percent+"%"; icon.style.height = item.h*percent+"%";
+    face.append(icon);
+  }
+  return face;
+}
+function renderGuide() {
+  const query = byId("guideSearch").value.trim().toLocaleLowerCase("ko");
+  const role = byId("guideRole").value;
+  const range = byId("guideRange").value;
+  const list = byId("guideList");
+  list.replaceChildren();
+  let count = 0;
+  for (const [group,ids] of Object.entries(guideGroups)) {
+    if (role && role !== group) continue;
+    const grid = el("div","guide-grid");
+    for (const id of ids) {
+      const [name,color,rule] = guideBalls[id], item = rosterItems[id];
+      const tags = rangeTags[id];
+      if (range && !tags.includes(range)) continue;
+      if (![name,item.label,rule,id,...tags].join(" ").toLocaleLowerCase("ko").includes(query)) continue;
+      const entry = el("a","guide-entry"), ball = createBallFace(id,color), body = el("div");
+      entry.href = "?preview="+encodeURIComponent(id);
+      entry.target = "_blank"; entry.rel = "noopener";
+      entry.setAttribute("aria-label",name+" 시연 대결 열기 (새 탭)");
+      body.append(el("strong","",name+" ↗"),el("small","",item.label+" · "+tags.join(" / ")),el("p","",rule));
+      entry.append(ball,body); grid.append(entry); count++;
+    }
+    if (grid.childElementCount) list.append(el("h3","",group),grid);
+  }
+  if (!count) list.append(el("p","","조건에 맞는 공이 없습니다."));
+  byId("guideCount").textContent = count+"종";
+}
+function openGuide() {
+  renderGuide();
+  byId("ballGuide").showModal();
+}
+byId("openGuide").addEventListener("click",openGuide);
+byId("closeGuide").addEventListener("click",() => byId("ballGuide").close());
+byId("ballGuide").addEventListener("keydown",event => {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    byId("ballGuide").close();
+  }
+});
+byId("guideSearch").addEventListener("input",renderGuide);
+byId("guideRole").addEventListener("change",renderGuide);
+byId("guideRange").addEventListener("change",renderGuide);
+window.setBallCatalog = (json,items,full,groups,ranges,sheet) => {
+  const atlas = JSON.parse(sheet);
+  atlasColumns = atlas.columns;
+  atlasRows = atlas.rows;
+  const styles = document.documentElement.style;
+  styles.setProperty("--ball-atlas",'url("data:image/webp;base64,'+atlas.image+'")');
+  styles.setProperty("--ball-atlas-size",(100*atlasColumns)+"% "+(100*atlasRows)+"%");
+  rosterItems = JSON.parse(items);
+  catalog = Object.entries(JSON.parse(json)).sort((a,b) => a[1][0].localeCompare(b[1][0], "ko"));
+  guideBalls = JSON.parse(full); guideGroups = JSON.parse(groups);
+  const role = byId("guideRole");
+  for (const key of Object.keys(guideGroups)) role.add(new Option(key,key));
+  const range = byId("guideRange");
+  for (const [label,ids] of Object.entries(JSON.parse(ranges))) {
+    range.add(new Option(label,label));
+    for (const id of ids) (rangeTags[id] ??= []).push(label);
+  }
+  byId("openGuide").disabled = false;
+  if (new URLSearchParams(location.search).get("guide") === "1") openGuide();
+};
+const command = (...args) => window.ballCommand?.(...args);
+const fieldButton = byId("fieldButton"), fieldMenu = byId("fieldMenu");
+const fieldChoices = Array.from(fieldMenu.querySelectorAll("[data-field]"));
+const fieldKey = "ball-vs-ball.fieldSkin";
+const requestedField = new URLSearchParams(location.search).get("field");
+let savedField;
+try { savedField = localStorage.getItem(fieldKey); } catch {}
+window.ballFieldSkin = [requestedField,savedField,"forest"].find(id => fieldChoices.some(b => b.dataset.field === id));
+function syncField() {
+  for (const choice of fieldChoices) {
+    const selected = choice.dataset.field === window.ballFieldSkin;
+    choice.setAttribute("aria-pressed",String(selected));
+    if (selected) fieldButton.title = "필드 스킨 · "+choice.textContent.trim();
+  }
+}
+function showFields(open, restoreFocus = false) {
+  fieldMenu.hidden = !open;
+  fieldButton.setAttribute("aria-expanded",String(open));
+  if (open) fieldMenu.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+  else if (restoreFocus) fieldButton.focus({preventScroll:true});
+}
+syncField();
+fieldButton.addEventListener("click",() => showFields(fieldMenu.hidden));
+for (const choice of fieldChoices) choice.addEventListener("click",() => {
+  window.ballFieldSkin = choice.dataset.field;
+  command("field_skin",window.ballFieldSkin);
+  syncField();
+  try { localStorage.setItem(fieldKey,window.ballFieldSkin); } catch {}
+  const url = new URL(location.href);
+  if (url.searchParams.has("field")) {
+    url.searchParams.set("field",window.ballFieldSkin);
+    history.replaceState(history.state,"",url);
+  }
+  showFields(false,true);
+});
+document.addEventListener("pointerdown",e => {
+  if (!fieldMenu.hidden && !fieldMenu.contains(e.target) && !fieldButton.contains(e.target)) showFields(false);
+});
+document.addEventListener("keydown",e => {
+  if (e.key === "Escape" && !fieldMenu.hidden) { e.preventDefault(); showFields(false,true); }
+});
+fieldMenu.addEventListener("focusout",e => {
+  if (e.relatedTarget && !fieldMenu.contains(e.relatedTarget) && e.relatedTarget !== fieldButton) showFields(false);
+});
+const cooldownInput = byId("showCooldowns");
+try { cooldownInput.checked = localStorage.getItem("ball-vs-ball.cooldowns") !== "off"; } catch {}
+window.ballShowCooldowns = cooldownInput.checked;
+cooldownInput.addEventListener("change", () => {
+  window.ballShowCooldowns = cooldownInput.checked;
+  command("show_cooldowns", cooldownInput.checked);
+  try { localStorage.setItem("ball-vs-ball.cooldowns", cooldownInput.checked ? "on" : "off"); } catch {}
+});
+const healthButton = byId("healthStyle");
+window.ballHealthLine = false;
+try { window.ballHealthLine = localStorage.getItem("ball-vs-ball.healthStyle") === "line"; } catch {}
+function syncHealthButton() {
+  const line = window.ballHealthLine;
+  healthButton.setAttribute("aria-pressed", String(line));
+  healthButton.lastElementChild.textContent = line ? "체력 선" : "체력 링";
+  healthButton.title = line ? "체력과 쿨타임을 링으로 전환" : "체력과 쿨타임을 가로선으로 전환";
+}
+syncHealthButton();
+healthButton.addEventListener("click", () => {
+  window.ballHealthLine = !window.ballHealthLine;
+  syncHealthButton();
+  command("health_line", window.ballHealthLine);
+  try { localStorage.setItem("ball-vs-ball.healthStyle", window.ballHealthLine ? "line" : "ring"); } catch {}
+});
+const controls = document.querySelector(".controls"), feedPanel = document.querySelector(".log");
+const extras = byId("matchExtras"), info = byId("matchInfo"), menu = byId("matchMenu");
+const tip = document.querySelector(".tip"), modes = document.querySelector(".modes"), drawTools = document.querySelector(".panel-tools .right");
+let draftOpen = false;
+const screenButton = byId("fullscreen"), screenNote = byId("screenNote");
+const root = document.documentElement;
+let expandedWindow = false, noteTimer;
+function nativeFull() {
+  return (document.fullscreenElement || document.webkitFullscreenElement) === root;
+}
+function screenMessage(message) {
+  clearTimeout(noteTimer);
+  screenNote.textContent = message;
+  if (message) noteTimer = setTimeout(() => { screenNote.textContent = ""; },4200);
+}
+function syncScreen() {
+  const active = nativeFull() || expandedWindow;
+  const label = active ? (expandedWindow ? "확대 종료" : "전체 화면 종료") : "전체 화면";
+  screenButton.setAttribute("aria-pressed",String(active));
+  screenButton.setAttribute("aria-label",label);
+  screenButton.title = label;
+  screenButton.lastElementChild.textContent = label;
+  syncMatchLayout();
+}
+function expandInWindow() {
+  if (nativeFull()) return;
+  expandedWindow = !mobileMatch.matches;
+  syncScreen();
+  screenMessage(expandedWindow ? "현재 창 크기로 경기장을 확대했어요." : "현재 브라우저에서 표시할 수 있는 가장 큰 경기장이에요.");
+}
+screenButton.addEventListener("click",async () => {
+  screenMessage("");
+  if (nativeFull()) {
+    try { await (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
+    catch { screenMessage("브라우저의 전체 화면 종료 버튼을 이용해 주세요."); }
+  } else if (expandedWindow) {
+    expandedWindow = false;
+    syncScreen();
+  } else {
+    try {
+      if (document.fullscreenEnabled && root.requestFullscreen) await root.requestFullscreen({navigationUI:"hide"});
+      else if (document.webkitFullscreenEnabled && root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+      else expandInWindow();
+    } catch { expandInWindow(); }
+  }
+});
+document.addEventListener("fullscreenchange",syncScreen);
+document.addEventListener("webkitfullscreenchange",syncScreen);
+document.addEventListener("webkitfullscreenerror",expandInWindow);
+document.addEventListener("keydown",event => {
+  if (event.key === "Escape" && !event.defaultPrevented && expandedWindow) {
+    expandedWindow = false;
+    syncScreen();
+    screenMessage("");
+    screenButton.focus({preventScroll:true});
+  }
+});
+function syncMatchLayout() {
+  const full = Boolean(mode) && (mobileMatch.matches || nativeFull() || expandedWindow);
+  if (full === document.body.classList.contains("arena-only")) return;
+  document.body.classList.toggle("arena-only",full);
+  if (full) {
+    extras.prepend(controls);
+    info.append(teamBoard,feedPanel);
+    byId("draftOptions").append(modes,drawTools);
+    court.prepend(tip);
+  } else {
+    document.querySelector(".arena").append(controls);
+    document.querySelector(".layout").append(teamBoard,feedPanel);
+    document.querySelector(".masthead").append(modes);
+    document.querySelector(".panel-tools").append(tip,drawTools);
+  }
+  draftOpen = false;
+  if (mode === "ready") byId("placard").hidden = true;
+  info.open = false;
+  syncMenu(byId("state").dataset.complete === "true");
+  sizeCourt();
+}
+function syncMenu(canStart) {
+  const arenaOnly = document.body.classList.contains("arena-only");
+  byId("state").lastElementChild.textContent = canStart && arenaOnly ? "대결 시작" : words[mode];
+  menu.setAttribute("aria-label",mode === "ready" ? (canStart ? "대결 시작" : "팀 편성 열기") :
+    (mode === "paused" ? "경기 계속하기" : "일시정지 및 경기 메뉴"));
+  menu.setAttribute("aria-expanded",String(mode === "paused" || draftOpen));
+}
+mobileMatch.addEventListener("change",syncMatchLayout);
+function openDraft(team,slot) {
+  if (mode !== "ready" || !document.body.classList.contains("arena-only")) return;
+  draftOpen = true;
+  showTeam(team);
+  byId("message").textContent = "팀 편성";
+  byId("placard").hidden = false;
+  info.open = true;
+  (team === "A" ? rows[slot ?? active].pick : byId("draftClose")).focus({preventScroll:true});
+}
+function closeDraft() {
+  draftOpen = false;
+  byId("placard").hidden = true;
+  menu.focus({preventScroll:true});
+}
+byId("draftClose").addEventListener("click",closeDraft);
+document.querySelectorAll(".team-open").forEach(b => b.addEventListener("click",() => openDraft(b.dataset.inspect)));
+menu.addEventListener("click",() => {
+  if (mode === "ready" && controls.querySelector(".primary").disabled) openDraft("A");
+  else command("play");
+});
+let courtRotated = false;
+function layoutMarkers() {
+  markers.forEach((marker,i) => {
+    const [x,y] = positions[i];
+    marker.style.left = (courtRotated ? y : x)*100+"%";
+    marker.style.top = (courtRotated ? 1-x : y)*100+"%";
+    marker.setAttribute("aria-pressed",String(i === active));
+  });
+}
+const deployment = byId("deployment");
+const markers = Array.from({length:3}, (_, i) => {
+  const marker = document.createElement("button");
+  marker.className = "marker";
+  marker.dataset.slot = i;
+  marker.setAttribute("aria-label", "A팀 "+(i+1)+"번 위치 선택");
+  marker.title = "드래그하거나 선택 후 방향키로 이동";
+  marker.addEventListener("click", e => { if (e.detail === 0) { command("focus",i); openDraft("A",i); } });
+  marker.addEventListener("keydown", e => {
+    const delta = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+    if (!delta) return;
+    e.preventDefault();
+    command("focus",i);
+    const [dx,dy] = courtRotated ? [-delta[1],delta[0]] : delta;
+    command("place",positions[i][0]+dx*12/840,positions[i][1]+dy*12/390);
+  });
+  deployment.append(marker);
+  return marker;
+});
+let pointer;
+const dragPreview = document.createElement("span");
+dragPreview.id = "dragPreview"; dragPreview.hidden = true;
+dragPreview.setAttribute("aria-hidden","true"); deployment.append(dragPreview);
+window.setCourtBounds = (insetX,insetY,rotated) => {
+  courtRotated = rotated;
+  deployment.style.inset = (insetY*100)+"% "+(insetX*100)+"%";
+  if (pointer && deployment.hasPointerCapture(pointer.id)) deployment.releasePointerCapture(pointer.id);
+  pointer = null;
+  dragPreview.hidden = true;
+  if (mode === "ready" && positions.length) layoutMarkers();
+};
+deployment.addEventListener("pointerdown", e => {
+  if (!e.isPrimary || e.button !== 0) return;
+  const marker = e.target.closest(".marker");
+  if (marker) {
+    const slot = Number(marker.dataset.slot);
+    showTeam("A"); command("focus",slot);
+    dragPreview.replaceChildren(rows[slot].badge.firstElementChild.cloneNode(true));
+  }
+  pointer = {id:e.pointerId, x:e.clientX, y:e.clientY, marker};
+  deployment.setPointerCapture(e.pointerId);
+});
+deployment.addEventListener("pointermove", e => {
+  if (!pointer?.marker || pointer.id !== e.pointerId || Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y) < 4) return;
+  const rect = deployment.getBoundingClientRect();
+  const unit = rect.width / (courtRotated ? 390 : 840);
+  dragPreview.style.width = (39.2*unit)+"px";
+  dragPreview.style.left = e.clientX-rect.left+"px";
+  dragPreview.style.top = e.clientY-rect.top+"px";
+  dragPreview.hidden = e.clientX < rect.left || e.clientX >= rect.right || e.clientY < rect.top || e.clientY >= rect.bottom;
+});
+deployment.addEventListener("pointerup", e => {
+  if (pointer?.id !== e.pointerId) return;
+  const start = pointer; pointer = null;
+  dragPreview.hidden = true;
+  if (start.marker && Math.hypot(e.clientX-start.x,e.clientY-start.y) < 4) {
+    openDraft("A",Number(start.marker.dataset.slot)); return;
+  }
+  const rect = deployment.getBoundingClientRect();
+  const x = (e.clientX-rect.left)/rect.width, y = (e.clientY-rect.top)/rect.height;
+  if (x < 0 || x >= 1 || y < 0 || y >= 1) return;
+  command("place",...(courtRotated ? [1-y,x] : [x,y]));
+});
+deployment.addEventListener("lostpointercapture", () => { pointer = null; dragPreview.hidden = true; });
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function roster() {
+  ["A","B"].forEach((team, side) => {
+    const section = el("section","team"), head = el("div","sidehead"), count = el("span","count");
+    section.id = "roster"+team;
+    count.id = "team" + side;
+    const title = el("span","teamname");
+    title.append(el("span","team-stamp",team),document.createTextNode(side ? "상대 팀" : "내 팀"));
+    head.append(title,count);
+    section.style.setProperty("--team",side ? "var(--b)" : "var(--a)");
+    section.append(head);
+    for (let i = 0; i < 3; i++) {
+      const row = el("div","row"), badge = el(side ? "span" : "button","slot");
+      if (!side) {
+        badge.addEventListener("click",() => { command("focus",i); if (draftOpen) closeDraft(); });
+      }
+      const body = el("div"), line = el("div","cardline"), hp = el("span","hp");
+      const name = el("span","name"), rule = el("span","rule");
+      const track = el("div","track"), bar = el("span");
+      track.setAttribute("role","meter");
+      track.setAttribute("aria-valuemin","0");
+      track.setAttribute("aria-valuemax","100");
+      hp.textContent = "탈락";
+      let pick;
+      if (!side) {
+        pick = el("select","pick");
+        pick.setAttribute("aria-label","A팀 "+(i+1)+"번 공");
+        const placeholder = new Option((i+1)+"번 공 선택",""); placeholder.disabled = true;
+        pick.add(placeholder);
+        pick.disabled = window.ballJourneyMatch && i === 0;
+        for (const [id, info] of catalog) pick.add(new Option(info[0],id));
+        pick.addEventListener("focus", () => command("focus",i));
+        pick.addEventListener("change", () => command("choose",i,pick.value));
+        line.append(pick);
+      }
+      line.append(name,hp); track.append(bar); body.append(line,rule,track);
+      row.append(badge,body); section.append(row);
+      rows.push({row,badge,hp,bar,track,name,rule,pick});
+    }
+    teamBoard.append(section);
+  });
+}
+function renderBattle(json) {
+  const s = JSON.parse(json);
+  if (!rows.length) roster();
+  const modeChanged = mode !== s.mode;
+  mode = s.mode;
+  if (modeChanged) {
+    draftOpen = false;
+    document.body.dataset.mode = mode;
+    syncMatchLayout();
+  }
+  const editing = mode === "ready";
+  const ids = s.slots.map(slot => slot.id);
+  const rosterKey = JSON.stringify(ids);
+  const changed = rosterKey !== lastRoster;
+  lastRoster = rosterKey;
+  if (window.ballJourneyMatch) {
+    byId("backToRoute").hidden = mode === "running";
+    if (editing && changed) {
+      ballJourney.state.party = s.slots.slice(0,3).map(({id,name,color}) => ({id,name,color,...rosterItems[id]}));
+      if (ballJourney.state.at === "camp") ballJourney.state.at = "bridge";
+      ballJourney.save();
+    }
+    if (mode === "finished" && s.winner === 0 && ballJourney.state.at === "bridge") {
+      ballJourney.state.at = "cleared"; ballJourney.save();
+    }
+  }
+  byId("seed").textContent = daily ? seoulDate.replaceAll("-",".") : "#"+String(s.seed).padStart(8,"0");
+  deployment.hidden = !editing;
+  document.querySelector(".log").hidden = editing;
+  if (editing) {
+    active = s.active; positions = s.positions;
+    layoutMarkers();
+    const mobile = document.body.classList.contains("arena-only");
+    const help = ids.slice(0,3).every(id => !id)
+      ? (mobile ? "내 팀의 빈 원을 눌러 공을 고르세요." : (daily ? "오늘의 후보 6종 중 공 3개를 고르세요." : "내 팀에 출전할 공 3개를 고르세요."))
+      : "A"+(active+1)+" 배치 중 · 내 진영을 누르거나 공을 끌어 옮기세요.";
+    byId("placementHelp").textContent = s.notice || help;
+  } else {
+    const hint = daily ? "오늘의 상대 고정 · 같은 편성으로 재도전 가능" : "자유 대결 · 75초 후 남은 체력으로 판정";
+    if (byId("placementHelp").textContent !== hint) byId("placementHelp").textContent = hint;
+  }
+  const alive = [0,0];
+  s.slots.forEach((slot,i) => {
+    const row = rows[i], choosing = editing && i < 3;
+    if (slot.hp > 0) alive[Math.floor(i/3)]++;
+    if (changed) {
+      row.name.textContent = slot.name; row.name.title = slot.id.replaceAll("_"," ");
+      row.badge.dataset.kind = slot.id;
+      row.badge.replaceChildren(createBallFace(slot.id,slot.color));
+      if (i < 3) {
+        const label = slot.id ? slot.name : "빈 슬롯 "+(i+1);
+        row.badge.setAttribute("aria-label","A팀 "+label+" 배치 선택");
+        markers[i].setAttribute("aria-label","A팀 "+label+" 위치 선택");
+      }
+      row.rule.textContent = slot.rule;
+      if (row.pick) {
+        row.pick.value = slot.id;
+        for (const opt of row.pick.options) {
+          opt.disabled = !opt.value || (slot.id !== opt.value && ids.slice(0,3).includes(opt.value));
+        }
+      }
+    }
+    if (row.pick) row.pick.hidden = !choosing;
+    if (i < 3) {
+      row.badge.disabled = !choosing;
+      row.badge.setAttribute("aria-pressed",String(choosing && i === active));
+    }
+    row.name.hidden = choosing;
+    row.hp.hidden = editing || slot.hp > 0; row.track.hidden = editing || slot.hp <= 0;
+    if (changed) row.track.setAttribute("aria-label",slot.name+" 체력");
+    row.track.setAttribute("aria-valuenow",String(Math.ceil(slot.fraction*100)));
+    row.row.classList.toggle("active",choosing && i === active);
+    row.row.classList.toggle("gone",!editing && slot.hp <= 0);
+    row.bar.style.transform = "scaleX("+slot.fraction+")";
+    row.bar.style.backgroundColor = slot.healthColor;
+  });
+  byId("sa").textContent = alive[0]; byId("sb").textContent = alive[1];
+  alive.forEach((v,i) => {
+    byId("team"+i).textContent = v+" / 3 "+(editing ? (i ? "배정" : "선택") : "생존");
+    byId(i ? "tabB" : "tabA").textContent = v+"/3";
+  });
+  const canStart = editing && alive[0] === 3;
+  byId("state").dataset.complete = String(canStart);
+  byId("state").dataset.mode = mode;
+  screenButton.disabled = false;
+  fieldButton.disabled = false;
+  healthButton.disabled = false;
+  syncMenu(canStart);
+  byId("clock").textContent = clock(s.seconds); byId("speed").textContent = s.speed+"×";
+  byId("playText").textContent = {ready:"대결 시작",running:"일시정지",paused:"계속하기",finished:"다시 보기"}[mode];
+  byId("playIcon").textContent = mode === "running" ? "Ⅱ" : "▶";
+  byId("placard").hidden = !draftOpen && !["paused","finished"].includes(mode);
+  if (!byId("placard").hidden) {
+    const msg = byId("message");
+    msg.textContent = editing ? "팀 편성" : mode === "paused" ? "일시정지" : (s.winner === -1 ? "무승부" : (s.winner ? "B팀" : "A팀")+" 승리");
+    if (mode === "finished") msg.append(el("small","",s.timeout ? "시간 종료 · 잔여 체력 판정" : "상대 팀 전원 탈락"));
+  }
+  const key = JSON.stringify(s.events);
+  if (key !== lastEvents) {
+    lastEvents = key; const feed = byId("events"); feed.replaceChildren();
+    if (!s.events.length) feed.append(el("p","empty","대결 시작 후 발동한 특성이 표시됩니다."));
+    for (const ev of s.events.slice(0,4)) {
+      const row = el("div","event"), token = el("span","token"), side = ev.slot < 3 ? "A" : "B";
+      token.style.setProperty("--team",side === "A" ? "var(--a)" : "var(--b)");
+      row.append(el("time","",clock(ev.t)),token,el("strong","",side+(ev.slot%3+1)+" "+s.slots[ev.slot].name),el("span","",ev.label));
+      feed.append(row);
+    }
+  }
+  document.querySelectorAll("button[data-act]").forEach(b => {
+    const act = b.dataset.act;
+    b.hidden = (editing && (act === "edit" || act === "replay")) || (act === "random" && daily);
+    b.disabled = editing && act === "play" && alive[0] < 3;
+  });
+  if (modeChanged && document.body.classList.contains("arena-only")) {
+    info.open = false;
+    (editing || mode === "running" ? menu : controls.querySelector(".primary")).focus({preventScroll:true});
+  }
+}
+window.renderBattle = renderBattle;
+document.querySelectorAll("button[data-act]").forEach(b => b.addEventListener("click", () => window.ballCommand?.(b.dataset.act)));
+function bootError(message) {
+  byId("placard").hidden = false; byId("message").textContent = message;
+  byId("state").lastElementChild.textContent = "실행 오류";
+}
+const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":517444,"index.wasm":37695054},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4};
+function startEngine() {
+  const missing = Engine.getMissingFeatures({threads:false});
+  if (missing.length) bootError("실행에 필요한 브라우저 기능 · "+missing.join(", "));
+  else new Engine(config).startGame({canvas:byId("canvas"), canvasResizePolicy:0,focusCanvas:false,
+    onProgress:(done,total) => {if (!mode && total > 0) byId("message").textContent="경기장 불러오는 중 "+Math.round(done*100/total)+"%";}
+  }).catch(err => bootError("경기장을 열 수 없어요. "+String(err)));
+}
+if (!showJourneyMap) {
+  const engineScript = document.createElement("script");
+  engineScript.src = "engine-c76905511a3007b3.js";
+  engineScript.onload = startEngine;
+  engineScript.onerror = () => bootError("경기장 엔진을 불러올 수 없어요.");
+  document.head.append(engineScript);
+}
+</script></body></html>
+

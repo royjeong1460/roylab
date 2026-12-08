@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#152e2c">
+<title>마왕성으로 가는 길 · Ball vs Ball</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="valley.webp" as="image">
+<link rel="stylesheet" href="journey.css">
+<script defer src="state.js"></script>
+<script defer src="journey.js"></script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+  <symbol id="compass" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16.5" fill="none" stroke="currentColor" stroke-width="1"/><path d="M20 0l1.6 12-1.6 5-1.6-5ZM20 40l-1.6-12 1.6-5 1.6 5ZM0 20l12-1.6 5 1.6-5 1.6ZM40 20l-12 1.6-5-1.6 5-1.6Z" fill="currentColor"/><path d="m28 10-5.2 13L12 30l5.2-13Z" fill="currentColor"/><path d="m12 30 8-10 2.8 3Z" fill="#996948"/><circle cx="20" cy="20" r="1.4" fill="#15322e"/></symbol>
+  <symbol id="swords" viewBox="0 0 24 24"><path d="m3 3 4 1 12 13-2 2L4 7zM16 5l5-2-2 5-5 5m-4 2-4 4-2-2 4-4m7 7 5-5M4 15l5 5m9-2 3 3M6 18l-3 3"/></symbol>
+  <symbol id="camp" viewBox="0 0 24 24"><path d="m9 3 12 17H3L15 3M8 20l4-7 4 7"/></symbol>
+  <symbol id="bridge" viewBox="0 0 24 24"><path d="M2 18h20M4 6v14M20 6v14M4 8q8 12 16 0M8 13v5m4-4v4m4-5v5"/></symbol>
+  <symbol id="castle" viewBox="0 0 24 24"><path d="M3 21h18M4 20V9H3V4h3v3h3V4h2v6H8v3h8v-3h-3V4h2v3h3V4h3v5h-1v11m-10 0v-3a2 2 0 0 1 4 0v3"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+</defs></svg>
+<main>
+  <div class="view" id="view">
+    <div class="world" id="world">
+      <img class="landscape" src="valley.webp" width="1536" height="1024" alt="야영지의 불빛에서 개울을 건너 산 위의 마왕성으로 이어지는 숲길" draggable="false">
+      <span class="castle-label">마왕성</span>
+      <button class="encounter" id="encounter" type="button" aria-label="숲 다리로 출발"><span><svg><use href="#swords"/></svg></span></button>
+      <div class="embers" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div id="travelers" role="img" aria-label="용사, 서리, 활"></div>
+    </div>
+  </div>
+  <header>
+    <div class="title"><svg class="compass" aria-hidden="true"><use href="#compass"/></svg><h1>마왕성으로 가는 길</h1></div>
+    <a class="arena-link" href="../?mode=free"><svg class="glyph"><use href="#swords"/></svg>자유 대결</a>
+  </header>
+  <footer>
+    <div class="journey-hud">
+      <ol aria-label="여정 경로">
+        <li data-stop="camp"><svg class="glyph"><use href="#camp"/></svg><span>야영지</span></li>
+        <li data-stop="bridge"><svg class="glyph"><use href="#bridge"/></svg><span>숲 다리</span></li>
+        <li data-stop="gate"><svg class="glyph"><use href="#castle"/></svg><span>마왕성</span></li>
+      </ol>
+      <button type="button" id="depart"><span>숲 다리로 출발</span><svg class="glyph"><use href="#arrow"/></svg></button>
+    </div>
+  </footer>
+  <div class="sr" id="announcement" role="status" aria-live="polite"></div>
+</main>
+<noscript>여정을 시작하려면 자바스크립트를 켜 주세요.</noscript>
+</body></html>

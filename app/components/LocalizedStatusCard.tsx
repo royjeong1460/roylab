@@ -54,6 +54,11 @@ export function LocalizedStatusCard() {
       <p className="status-eyebrow">roylab</p>
       <h1>{copy.title}</h1>
       <p className="status-subcopy">{copy.description}</p>
+      <a className="demo-card" href="/games/ball/">
+        <strong>{locale === "ko" ? "볼 vs 볼" : "Ball vs Ball"}</strong>
+        <span>{locale === "ko" ? "공 3개를 골라 배치하고 상대 팀과 자동 대결하세요." : "Pick three balls, set your formation, and watch the teams battle."}</span>
+        <b>{locale === "ko" ? "경기장 입장 →" : "Enter the arena →"}</b>
+      </a>
       <a className="demo-card" href="/planet-patchup/play/">
         <span className="demo-tag">FREE ZONE · 01</span>
         <strong>Planet Patchup</strong>
